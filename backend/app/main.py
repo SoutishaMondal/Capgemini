@@ -107,29 +107,40 @@ from app.user_db import (
     init_users,
 )
 
-app = FastAPI(title="Policy Compliance Checker", version="1.0.0")
+app = FastAPI(
+    title="Policy Compliance Checker",
+    version="1.0.0",
+)
 
-_default_origins = "http://localhost:5173,http://127.0.0.1:5173"
-_cors_origins = [
-    o.strip()
-    for o in os.getenv("CORS_ORIGINS", _default_origins).split(",")
-    if o.strip()
+# Allowed frontend origins
+_default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://capgemini-sigma.vercel.app",
 ]
 
-from fastapi.middleware.cors import CORSMiddleware
+# Read additional origins from environment variable (optional)
+_env_origins = os.getenv("CORS_ORIGINS", "").strip()
+
+if _env_origins:
+    origins = [
+        origin.strip()
+        for origin in _env_origins.split(",")
+        if origin.strip()
+    ]
+else:
+    origins = _default_origins
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://capgemini-sigma.vercel.app",
-    ],
+    allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 metrics.instrument(app)
-
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
