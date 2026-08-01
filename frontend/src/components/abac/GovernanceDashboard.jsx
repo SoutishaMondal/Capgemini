@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Activity, ShieldCheck, ShieldAlert, Clock, Layers, Zap, AlertTriangle, RefreshCw, BarChart2 } from "lucide-react";
 
+const BASE = import.meta.env.VITE_API_BASE || "";
+
 export default function GovernanceDashboard({ token, CAP }) {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -9,7 +11,7 @@ export default function GovernanceDashboard({ token, CAP }) {
     setLoading(true);
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch("/api/v1/dashboard/stats", { headers });
+      const res = await fetch(`${BASE}/api/v1/dashboard/stats`, { headers });
       const data = await res.json();
       setStats(data);
     } catch (err) {

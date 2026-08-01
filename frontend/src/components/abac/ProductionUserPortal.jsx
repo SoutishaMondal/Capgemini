@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { User, Database, Search, Lock, CheckCircle2, XCircle, Zap, RefreshCw, Filter, FileText, ShieldCheck, Activity } from "lucide-react";
 
+const BASE = import.meta.env.VITE_API_BASE || "";
+
 export default function ProductionUserPortal({ token, CAP, modeData, onEvalComplete }) {
   const [resources, setResources] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -40,7 +42,7 @@ export default function ProductionUserPortal({ token, CAP, modeData, onEvalCompl
     if (!selectedResource) return;
     setLoading(true);
     try {
-      const res = await fetch("/api/v1/access/request", {
+      const res = await fetch(`${BASE}/api/v1/access/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
