@@ -80,12 +80,21 @@ OIDC_CONFIGURED = bool(OIDC_ISSUER)
 
 # ─── Email delivery ──────────────────────────────────────────────
 # Render's free tier blocks outbound SMTP ports (25/465/587), so plain
-# smtplib silently times out there. Resend (and similar providers like
-# Brevo/Mailgun) send over plain HTTPS instead, which free tiers allow.
-# Resend is checked first; SMTP is kept only as a fallback for local/
-# self-hosted runs where outbound SMTP isn't blocked.
+# smtplib silently times out there. Brevo and Resend both send over
+# plain HTTPS instead, which free tiers do allow.
+#
+# Brevo is tried first: its free tier (300 emails/day) sends to ANY
+# real recipient with no domain verification needed — a good fit for
+# a small team (e.g. 5 members) receiving OTP/welcome/reset emails.
+# Resend's free tier, by contrast, only delivers to the account
+# owner's own email until a domain is verified, so it's kept only as
+# a fallback for solo/testing use. SMTP is the last-resort fallback
+# for local/self-hosted runs where outbound SMTP isn't blocked.
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip()  # e.g. "ComplianceAI <you@example.com>"
+BREVO_CONFIGURED = bool(BREVO_API_KEY and EMAIL_FROM)
+
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
-EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip()  # e.g. "ComplianceAI <onboarding@resend.dev>"
 RESEND_CONFIGURED = bool(RESEND_API_KEY and EMAIL_FROM)
 
 # ─── Email delivery (SMTP) — legacy/fallback path. Same optional-
@@ -104,7 +113,7 @@ SMTP_FROM = os.getenv("SMTP_FROM", "").strip()
 SMTP_CONFIGURED = bool(SMTP_HOST and SMTP_USER and SMTP_PASSWORD)
 
 # True if *some* email delivery method is usable, regardless of which one.
-EMAIL_CONFIGURED = RESEND_CONFIGURED or SMTP_CONFIGURED
+EMAIL_CONFIGURED = BREVO_CONFIGURED or RESEND_CONFIGURED or SMTP_CONFIGURED
 # ─── Google OAuth ───────────────────────────────────────────────
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()

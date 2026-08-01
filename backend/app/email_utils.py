@@ -1,22 +1,64 @@
-"""Email delivery — Resend (HTTPS API) with SMTP as a fallback.
+"""Email delivery — Brevo (HTTPS API), with Resend and SMTP as fallbacks.
 
 Config-driven like every other optional integration in this app (Azure
-OpenAI, Azure AI Search, Purview, Postgres, Redis...): if neither Resend
-nor SMTP are configured, `send_email` returns False rather than
-pretending to have sent anything. Callers are expected to fall back
-to an honest demo-mode message in that case (see main.py::forgot_password).
+OpenAI, Azure AI Search, Purview, Postgres, Redis...): if none of
+Brevo/Resend/SMTP are configured, `send_email` returns False rather
+than pretending to have sent anything. Callers are expected to fall
+back to an honest demo-mode message in that case (see
+main.py::forgot_password).
 
 Render's free tier blocks outbound SMTP ports (25/465/587), so smtplib
-alone doesn't work there. Resend sends over plain HTTPS (port 443),
-which free tiers do allow, so it's tried first.
+alone doesn't work there. Brevo and Resend both send over plain HTTPS
+(port 443), which free tiers do allow. Brevo is tried first because its
+free tier delivers to any real recipient with no domain verification —
+a better fit for a small team than Resend's unverified-domain limit
+(which only delivers back to the account owner's own address).
 """
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+import re
 import smtplib
 
 import httpx
 
 from app import config
+
+
+def _parse_from(email_from: str) -> tuple[str, str]:
+    """Split 'Name <email@x.com>' into (name, email). Falls back to
+    using the whole string as the email if there's no '<...>' part."""
+    match = re.match(r"^\s*(.*?)\s*<(.+)>\s*$", email_from)
+    if match:
+        name, email = match.group(1).strip(), match.group(2).strip()
+        return name or email, email
+    return email_from, email_from
+
+
+def _send_via_brevo(to_address: str, subject: str, body: str) -> bool:
+    sender_name, sender_email = _parse_from(config.EMAIL_FROM)
+    try:
+        resp = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": config.BREVO_API_KEY,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            json={
+                "sender": {"name": sender_name, "email": sender_email},
+                "to": [{"email": to_address}],
+                "subject": subject,
+                "textContent": body,
+            },
+            timeout=10,
+        )
+        if resp.status_code >= 400:
+            print(f"[email] Brevo API error {resp.status_code}: {resp.text}")
+            return False
+        return True
+    except Exception as e:
+        print(f"[email] Brevo request failed for {to_address}: {e}")
+        return False
 
 
 def _send_via_resend(to_address: str, subject: str, body: str) -> bool:
@@ -63,11 +105,15 @@ def _send_via_smtp(to_address: str, subject: str, body: str) -> bool:
 
 
 def send_email(to_address: str, subject: str, body: str) -> bool:
-    """Send a plain-text email. Tries Resend first (works on Render Free),
-    then falls back to SMTP if Resend isn't configured. Returns True only
-    if the message was actually handed off successfully."""
+    """Send a plain-text email. Tries Brevo first (works on Render Free,
+    delivers to any real recipient), then Resend, then falls back to
+    SMTP. Returns True only if the message was actually handed off
+    successfully."""
     if not to_address:
         return False
+
+    if config.BREVO_CONFIGURED:
+        return _send_via_brevo(to_address, subject, body)
 
     if config.RESEND_CONFIGURED:
         return _send_via_resend(to_address, subject, body)
