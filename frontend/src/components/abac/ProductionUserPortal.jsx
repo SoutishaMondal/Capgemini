@@ -18,7 +18,7 @@ export default function ProductionUserPortal({ token, CAP, modeData, onEvalCompl
   const fetchResources = async () => {
     try {
       const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-      let url = `/api/v1/resources?category=${selectedCategory}`;
+      let url = `${BASE}/api/v1/resources?category=${selectedCategory}`;
       if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
       const res = await fetch(url, { headers });
       const data = await res.json();

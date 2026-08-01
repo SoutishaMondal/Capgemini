@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Activity, Search, Filter, Eye, RefreshCw, Lock, ShieldCheck } from "lucide-react";
 
+const BASE = import.meta.env.VITE_API_BASE || "";
+
 export default function AuditInvestigation({ token, CAP }) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -17,7 +19,7 @@ export default function AuditInvestigation({ token, CAP }) {
     setLoading(true);
     try {
       const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-      let url = `/api/v1/abac/audit-logs?limit=50&department=${department}&decision=${decision}`;
+      let url = `${BASE}/api/v1/abac/audit-logs?limit=50&department=${department}&decision=${decision}`;
       if (search) url += `&search=${encodeURIComponent(search)}`;
       const res = await fetch(url, { headers });
       const data = await res.json();

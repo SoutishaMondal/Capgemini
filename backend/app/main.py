@@ -107,40 +107,30 @@ from app.user_db import (
     init_users,
 )
 
-app = FastAPI(
-    title="Policy Compliance Checker",
-    version="1.0.0",
-)
+app = FastAPI(title="Policy Compliance Checker", version="1.0.0")
 
-# Allowed frontend origins
-_default_origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "https://capgemini-sigma.vercel.app",
+_default_origins = "http://localhost:5173,http://127.0.0.1:5173"
+_cors_origins = [
+    o.strip()
+    for o in os.getenv("CORS_ORIGINS", _default_origins).split(",")
+    if o.strip()
 ]
-
-# Read additional origins from environment variable (optional)
-_env_origins = os.getenv("CORS_ORIGINS", "").strip()
-
-if _env_origins:
-    origins = [
-        origin.strip()
-        for origin in _env_origins.split(",")
-        if origin.strip()
-    ]
-else:
-    origins = _default_origins
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=_cors_origins,
+    # Vercel generates a new hash-based URL on every deployment
+    # (capgemini-<hash>-cap23.vercel.app, capgemini-git-main-cap23.vercel.app,
+    # capgemini-sigma.vercel.app, etc). Rather than updating CORS_ORIGINS by
+    # hand after every deploy, accept any capgemini*.vercel.app URL automatically.
+    allow_origin_regex=r"https://capgemini[a-z0-9-]*\.vercel\.app",
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["*"],
 )
 
 metrics.instrument(app)
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 

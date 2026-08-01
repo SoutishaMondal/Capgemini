@@ -7,7 +7,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const BASE = "/api";
+const BASE = import.meta.env.VITE_API_BASE || "/api";
 
 const C = {
   bg: "#FAF7F2",
