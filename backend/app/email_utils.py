@@ -1,25 +1,50 @@
-"""Real SMTP email delivery — currently only used for password reset.
+"""Email delivery — Resend (HTTPS API) with SMTP as a fallback.
 
 Config-driven like every other optional integration in this app (Azure
-OpenAI, Azure AI Search, Purview, Postgres, Redis...): if SMTP_HOST/
-SMTP_USER/SMTP_PASSWORD aren't set, `send_email` returns False rather
-than pretending to have sent anything. Callers are expected to fall back
-to an honest demo-mode message in that case (see
-main.py::forgot_password).
+OpenAI, Azure AI Search, Purview, Postgres, Redis...): if neither Resend
+nor SMTP are configured, `send_email` returns False rather than
+pretending to have sent anything. Callers are expected to fall back
+to an honest demo-mode message in that case (see main.py::forgot_password).
+
+Render's free tier blocks outbound SMTP ports (25/465/587), so smtplib
+alone doesn't work there. Resend sends over plain HTTPS (port 443),
+which free tiers do allow, so it's tried first.
 """
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import smtplib
 
+import httpx
+
 from app import config
 
 
-def send_email(to_address: str, subject: str, body: str) -> bool:
-    """Send a plain-text email over real SMTP. Returns True only if the
-    message was actually handed off to the SMTP server successfully."""
-    if not config.SMTP_CONFIGURED or not to_address:
+def _send_via_resend(to_address: str, subject: str, body: str) -> bool:
+    try:
+        resp = httpx.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {config.RESEND_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "from": config.EMAIL_FROM,
+                "to": [to_address],
+                "subject": subject,
+                "text": body,
+            },
+            timeout=10,
+        )
+        if resp.status_code >= 400:
+            print(f"[email] Resend API error {resp.status_code}: {resp.text}")
+            return False
+        return True
+    except Exception as e:
+        print(f"[email] Resend request failed for {to_address}: {e}")
         return False
 
+
+def _send_via_smtp(to_address: str, subject: str, body: str) -> bool:
     msg = MIMEMultipart()
     msg["From"] = config.SMTP_FROM or config.SMTP_USER
     msg["To"] = to_address
@@ -33,8 +58,24 @@ def send_email(to_address: str, subject: str, body: str) -> bool:
             server.sendmail(msg["From"], [to_address], msg.as_string())
         return True
     except Exception as e:
-        print(f"[email] Failed to send to {to_address}: {e}")
+        print(f"[email] SMTP send failed for {to_address}: {e}")
         return False
+
+
+def send_email(to_address: str, subject: str, body: str) -> bool:
+    """Send a plain-text email. Tries Resend first (works on Render Free),
+    then falls back to SMTP if Resend isn't configured. Returns True only
+    if the message was actually handed off successfully."""
+    if not to_address:
+        return False
+
+    if config.RESEND_CONFIGURED:
+        return _send_via_resend(to_address, subject, body)
+
+    if config.SMTP_CONFIGURED:
+        return _send_via_smtp(to_address, subject, body)
+
+    return False
 
 def send_otp_email(email: str, otp: str) -> bool:
     subject = "ComplianceAI - Email Verification OTP"

@@ -78,7 +78,17 @@ OIDC_JWKS_URL = os.getenv("OIDC_JWKS_URL", "").strip()
 OIDC_ROLE_CLAIM = os.getenv("OIDC_ROLE_CLAIM", "realm_access.roles")
 OIDC_CONFIGURED = bool(OIDC_ISSUER)
 
-# ─── Email delivery (SMTP) — used for password reset. Same optional-
+# ─── Email delivery ──────────────────────────────────────────────
+# Render's free tier blocks outbound SMTP ports (25/465/587), so plain
+# smtplib silently times out there. Resend (and similar providers like
+# Brevo/Mailgun) send over plain HTTPS instead, which free tiers allow.
+# Resend is checked first; SMTP is kept only as a fallback for local/
+# self-hosted runs where outbound SMTP isn't blocked.
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip()  # e.g. "ComplianceAI <onboarding@resend.dev>"
+RESEND_CONFIGURED = bool(RESEND_API_KEY and EMAIL_FROM)
+
+# ─── Email delivery (SMTP) — legacy/fallback path. Same optional-
 # integration pattern as everything else above: falls back to a clearly
 # labeled demo/log-only mode when unset, rather than pretending to send. ───
 SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
@@ -92,6 +102,9 @@ SMTP_USER = os.getenv("SMTP_USER", "").strip()
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
 SMTP_FROM = os.getenv("SMTP_FROM", "").strip()
 SMTP_CONFIGURED = bool(SMTP_HOST and SMTP_USER and SMTP_PASSWORD)
+
+# True if *some* email delivery method is usable, regardless of which one.
+EMAIL_CONFIGURED = RESEND_CONFIGURED or SMTP_CONFIGURED
 # ─── Google OAuth ───────────────────────────────────────────────
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()

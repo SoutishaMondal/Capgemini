@@ -507,7 +507,7 @@ def integrations_status():
         "postgres": db_pg.is_available(),
         "redis": cache.backend_name() == "redis",
         "oidc": config.OIDC_CONFIGURED,
-        "smtp": config.SMTP_CONFIGURED,
+        "smtp": config.EMAIL_CONFIGURED,
         "orchestrator_engine": config.ORCHESTRATOR_ENGINE,
         "prometheus": config.PROMETHEUS_ENABLED,
     }
