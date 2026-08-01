@@ -25,8 +25,8 @@ if env_path.exists():
 
 POLICIES_DIR = BASE_DIR / "policies"
 DEMO_DOCS_DIR = BASE_DIR / "demo_docs"
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(exist_ok=True)
+DATA_DIR = Path(os.getenv("DATA_DIR", str(BASE_DIR / "data")))
+DATA_DIR.mkdir(exist_ok=True, parents=True)
 
 CHROMA_DIR = str(DATA_DIR / "chroma")
 DB_PATH = str(DATA_DIR / "audit.sqlite")
