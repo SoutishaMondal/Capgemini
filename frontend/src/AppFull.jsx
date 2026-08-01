@@ -69,7 +69,7 @@ const REG_LABEL = {
   internal_hr: "Internal HR",
 };
 const CAT_COLORS = [CAP.purple, CAP.cyan, CAP.teal, CAP.orange, CAP.blue];
-const BASE = import.meta.env.VITE_API_BASE || "/api";
+const BASE = "/api";
 
 const LS = {
   get: (k, def=[]) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; }},

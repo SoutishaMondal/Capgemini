@@ -21,33 +21,22 @@ function authHeaders(isJson = false) {
 }
 
 export async function apiFetch(url, options = {}) {
-
     const token = options.token || localStorage.getItem("token");
-
     const headers = {
         "Content-Type": "application/json",
         ...(options.headers || {}),
     };
-
     if (token) {
-        headers.Authorization = `Bearer ${token}`;
+        headers["Authorization"] = `Bearer ${token}`;
     }
-
-    const fullUrl =
-        url.startsWith("http")
-            ? url
-            : `${BASE}${url}`;
-
-    const res = await fetch(fullUrl, {
+    const res = await fetch(url, {
         ...options,
         headers,
     });
-
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || `HTTP ${res.status}`);
     }
-
     return res.json();
 }
 

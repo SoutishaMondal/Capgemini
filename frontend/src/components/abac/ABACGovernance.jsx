@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ShieldCheck, UserCheck, Sliders, Activity, Layers, FileText, Lock, Zap } from "lucide-react";
 
-const BASE = import.meta.env.VITE_API_BASE || "";
-
 import GovernanceDashboard from "./GovernanceDashboard";
 import ProductionUserPortal from "./ProductionUserPortal";
 import PolicySandbox from "./PolicySandbox";
@@ -52,7 +50,7 @@ export default function ABACGovernance({ token, CAP }) {
   const fetchMode = async () => {
     try {
       const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-      const res = await fetch(`${BASE}/api/v1/abac/mode`, { headers });
+      const res = await fetch("/api/v1/abac/mode", { headers });
       const data = await res.json();
       setModeData(data);
     } catch (err) {
@@ -64,7 +62,7 @@ export default function ABACGovernance({ token, CAP }) {
   const fetchPolicies = async () => {
     try {
       const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-      const res = await fetch(`${BASE}/api/v1/abac/policies`, { headers });
+      const res = await fetch("/api/v1/abac/policies", { headers });
       const data = await res.json();
       if (Array.isArray(data)) setPolicies(data);
     } catch (err) {
@@ -76,7 +74,7 @@ export default function ABACGovernance({ token, CAP }) {
   const fetchOpaBundle = async () => {
     try {
       const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-      const res = await fetch(`${BASE}/api/v1/abac/opa-bundle`, { headers });
+      const res = await fetch("/api/v1/abac/opa-bundle", { headers });
       const data = await res.json();
       setOpaBundle(data);
     } catch (err) {
@@ -88,7 +86,7 @@ export default function ABACGovernance({ token, CAP }) {
   const fetchUsers = async () => {
     try {
       const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-      const res = await fetch(`${BASE}/api/v1/abac/users`, { headers });
+      const res = await fetch("/api/v1/abac/users", { headers });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) setRealUsers(data);
@@ -102,7 +100,7 @@ export default function ABACGovernance({ token, CAP }) {
   const runSimulation = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${BASE}/api/v1/abac/simulate`, {
+      const res = await fetch("/api/v1/abac/simulate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -145,7 +143,7 @@ export default function ABACGovernance({ token, CAP }) {
         "Content-Type": "application/json",
         ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
       };
-      await fetch(`${BASE}/api/v1/abac/policies/${policyId}/status`, {
+      await fetch(`/api/v1/abac/policies/${policyId}/status`, {
         method: "PUT",
         headers,
         body: JSON.stringify({ status: targetStatus }),
@@ -160,7 +158,7 @@ export default function ABACGovernance({ token, CAP }) {
     setReloadStatus("Reloading...");
     try {
       const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-      const res = await fetch(`${BASE}/api/v1/abac/reload-policies`, {
+      const res = await fetch("/api/v1/abac/reload-policies", {
         method: "POST",
         headers,
       });

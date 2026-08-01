@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { Lock, FileText, CheckCircle2, Shield } from "lucide-react";
 
-const BASE = import.meta.env.VITE_API_BASE || "";
-
 export default function DataMaskingEngine({ CAP, rawContent, maskedContent, obligations }) {
   const [testText, setTestText] = useState("User PAN card is ABCDE1234F and Aadhaar is 2345 6789 0123. Email: exec@corp.com");
   const [testResult, setTestResult] = useState(null);
@@ -11,7 +9,7 @@ export default function DataMaskingEngine({ CAP, rawContent, maskedContent, obli
   const runMasking = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${BASE}/api/v1/abac/enforce-masking`, {
+      const res = await fetch("/api/v1/abac/enforce-masking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

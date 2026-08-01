@@ -25,8 +25,8 @@ if env_path.exists():
 
 POLICIES_DIR = BASE_DIR / "policies"
 DEMO_DOCS_DIR = BASE_DIR / "demo_docs"
-DATA_DIR = Path(os.getenv("DATA_DIR", str(BASE_DIR / "data")))
-DATA_DIR.mkdir(exist_ok=True, parents=True)
+DATA_DIR = BASE_DIR / "data"
+DATA_DIR.mkdir(exist_ok=True)
 
 CHROMA_DIR = str(DATA_DIR / "chroma")
 DB_PATH = str(DATA_DIR / "audit.sqlite")
@@ -78,26 +78,7 @@ OIDC_JWKS_URL = os.getenv("OIDC_JWKS_URL", "").strip()
 OIDC_ROLE_CLAIM = os.getenv("OIDC_ROLE_CLAIM", "realm_access.roles")
 OIDC_CONFIGURED = bool(OIDC_ISSUER)
 
-# ─── Email delivery ──────────────────────────────────────────────
-# Render's free tier blocks outbound SMTP ports (25/465/587), so plain
-# smtplib silently times out there. Brevo and Resend both send over
-# plain HTTPS instead, which free tiers do allow.
-#
-# Brevo is tried first: its free tier (300 emails/day) sends to ANY
-# real recipient with no domain verification needed — a good fit for
-# a small team (e.g. 5 members) receiving OTP/welcome/reset emails.
-# Resend's free tier, by contrast, only delivers to the account
-# owner's own email until a domain is verified, so it's kept only as
-# a fallback for solo/testing use. SMTP is the last-resort fallback
-# for local/self-hosted runs where outbound SMTP isn't blocked.
-BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
-EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip()  # e.g. "ComplianceAI <you@example.com>"
-BREVO_CONFIGURED = bool(BREVO_API_KEY and EMAIL_FROM)
-
-RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
-RESEND_CONFIGURED = bool(RESEND_API_KEY and EMAIL_FROM)
-
-# ─── Email delivery (SMTP) — legacy/fallback path. Same optional-
+# ─── Email delivery (SMTP) — used for password reset. Same optional-
 # integration pattern as everything else above: falls back to a clearly
 # labeled demo/log-only mode when unset, rather than pretending to send. ───
 SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
@@ -111,9 +92,6 @@ SMTP_USER = os.getenv("SMTP_USER", "").strip()
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
 SMTP_FROM = os.getenv("SMTP_FROM", "").strip()
 SMTP_CONFIGURED = bool(SMTP_HOST and SMTP_USER and SMTP_PASSWORD)
-
-# True if *some* email delivery method is usable, regardless of which one.
-EMAIL_CONFIGURED = BREVO_CONFIGURED or RESEND_CONFIGURED or SMTP_CONFIGURED
 # ─── Google OAuth ───────────────────────────────────────────────
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()

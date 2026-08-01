@@ -1,7 +1,6 @@
 """Policy Compliance Checker — FastAPI application."""
 from __future__ import annotations
 
-import os
 import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -109,21 +108,9 @@ from app.user_db import (
 
 app = FastAPI(title="Policy Compliance Checker", version="1.0.0")
 
-_default_origins = "http://localhost:5173,http://127.0.0.1:5173"
-_cors_origins = [
-    o.strip()
-    for o in os.getenv("CORS_ORIGINS", _default_origins).split(",")
-    if o.strip()
-]
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_cors_origins,
-    # Vercel generates a new hash-based URL on every deployment
-    # (capgemini-<hash>-cap23.vercel.app, capgemini-git-main-cap23.vercel.app,
-    # capgemini-sigma.vercel.app, etc). Rather than updating CORS_ORIGINS by
-    # hand after every deploy, accept any capgemini*.vercel.app URL automatically.
-    allow_origin_regex=r"https://capgemini[a-z0-9-]*\.vercel\.app",
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -507,7 +494,7 @@ def integrations_status():
         "postgres": db_pg.is_available(),
         "redis": cache.backend_name() == "redis",
         "oidc": config.OIDC_CONFIGURED,
-        "smtp": config.EMAIL_CONFIGURED,
+        "smtp": config.SMTP_CONFIGURED,
         "orchestrator_engine": config.ORCHESTRATOR_ENGINE,
         "prometheus": config.PROMETHEUS_ENABLED,
     }
