@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    allowedHosts: ["capgemini-production-6465.up.railway.app"],
     proxy: {
       "/api": "http://127.0.0.1:8000",
       "/ws": {
@@ -14,3 +15,4 @@ export default defineConfig({
     },
   },
 });
+
